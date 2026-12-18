@@ -570,10 +570,21 @@ describe('panning through an element', () => {
 });
 
 describe('focus', () => {
+  let keyboardFocus = false;
   const focusByKeyboard = (element: HTMLElement) => {
     fireEvent.keyDown(document.body, { key: 'Tab' });
+    keyboardFocus = true;
     act(() => element.focus());
   };
+
+  beforeEach(() => {
+    keyboardFocus = false;
+    // jsdom matches :focus-visible whenever :focus matches, so follow the simulated input instead.
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector) {
+      return selector === ':focus-visible' ? keyboardFocus : matches.call(this, selector);
+    });
+  });
   const placeAt = (element: Element, rect: DOMRect) =>
     Object.defineProperty(element, 'getBoundingClientRect', { value: () => rect });
 
