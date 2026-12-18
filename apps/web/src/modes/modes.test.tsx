@@ -108,7 +108,18 @@ const boxOf = (element: HTMLElement | null) => {
   const style = element?.style;
   return { left: style?.left, top: style?.top, width: style?.width, height: style?.height };
 };
-const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
+const percent = (part: number, whole: number) => (part / whole) * 100;
+// jsdom rounds CSS numbers to six significant digits, so compare the percentages numerically.
+const expectBoxPercent = (
+  element: HTMLElement | null,
+  expected: { left: number; top: number; width: number; height: number },
+) => {
+  const box = boxOf(element);
+  for (const key of ['left', 'top', 'width', 'height'] as const) {
+    expect(box[key]).toMatch(/^[\d.]+%$/);
+    expect(parseFloat(box[key] ?? '')).toBeCloseTo(expected[key], 3);
+  }
+};
 const selectedTab = () => screen.getByRole('tab', { selected: true }).textContent;
 const modeButton = (name: string) =>
   within(screen.getByRole('group', { name: 'Mode' })).getByRole('button', { name });
@@ -353,9 +364,9 @@ describe('Guided', () => {
     });
     expect(selectedTab()).toBe('Centre console');
     // Without an image size the console spans its placements: 900 by 250.
-    expect(boxOf(outline())).toEqual({
+    expectBoxPercent(outline(), {
       left: percent(500, 900),
-      top: '0%',
+      top: 0,
       width: percent(400, 900),
       height: percent(200, 250),
     });
@@ -617,9 +628,9 @@ describe('Practice', () => {
       trainer.session.checkOff();
       trainer.showMe();
     });
-    expect(boxOf(outline())).toEqual({
+    expectBoxPercent(outline(), {
       left: percent(500, 900),
-      top: '0%',
+      top: 0,
       width: percent(400, 900),
       height: percent(200, 250),
     });

@@ -72,6 +72,17 @@ const box = (element: HTMLElement | null) => {
   const style = element?.style;
   return { left: style?.left, top: style?.top, width: style?.width, height: style?.height };
 };
+// jsdom rounds CSS numbers to six significant digits, so compare the percentages numerically.
+const expectBoxPercent = (
+  element: HTMLElement | null,
+  expected: { left: number; top: number; width: number; height: number },
+) => {
+  const actual = box(element);
+  for (const key of ['left', 'top', 'width', 'height'] as const) {
+    expect(actual[key]).toMatch(/^[\d.]+%$/);
+    expect(parseFloat(actual[key] ?? '')).toBeCloseTo(expected[key], 3);
+  }
+};
 
 function loadBackground(name: string) {
   vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(IMAGE.width);
@@ -311,12 +322,7 @@ describe('SVG backgrounds', () => {
     vi.fn(() => Promise.resolve({ ok, text: () => Promise.resolve(text) }));
   const viewBox = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="50 25 2000 1000"/>';
   // The light switch spans 100..200 by 50..150, so its extent is 200 by 150.
-  const byExtent = {
-    left: '50%',
-    top: `${(50 / 150) * 100}%`,
-    width: '50%',
-    height: `${(100 / 150) * 100}%`,
-  };
+  const byExtent = { left: 50, top: (50 / 150) * 100, width: 50, height: (100 / 150) * 100 };
 
   async function showVector(fetch: ReturnType<typeof vi.fn>) {
     vi.stubGlobal('fetch', fetch);
@@ -345,7 +351,7 @@ describe('SVG backgrounds', () => {
     await showVector(fetch);
     await act(async () => {});
     loadBackground('Vector panel');
-    expect(box(placement('light'))).toEqual(byExtent);
+    expectBoxPercent(placement('light'), byExtent);
   });
 
   it('do not fetch a raster background', () => {
@@ -366,11 +372,11 @@ describe('missing background', () => {
     expect(placeholder.textContent).toBe('Main panel');
 
     // Without the image size the placements span their own extent: 800 by 300 here.
-    expect(box(placement('lowVolts'))).toEqual({
-      left: '87.5%',
-      top: `${(50 / 300) * 100}%`,
-      width: '12.5%',
-      height: `${(50 / 300) * 100}%`,
+    expectBoxPercent(placement('lowVolts'), {
+      left: 87.5,
+      top: (50 / 300) * 100,
+      width: 12.5,
+      height: (50 / 300) * 100,
     });
 
     await userEvent.click(
