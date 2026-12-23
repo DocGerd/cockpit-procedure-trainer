@@ -10,7 +10,7 @@
     "@cpt/core": "workspace:*"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "react": "^19.3.1"
   },
   "peerDependencies": {
